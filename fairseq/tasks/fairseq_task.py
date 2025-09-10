@@ -527,6 +527,15 @@ class FairseqTask(object):
         """
         model.train()
         model.set_num_updates(update_num)
+        # print(f"aaa model is {model}")
+        # print(f"aaaaaa Training device: {next(model.parameters()).device}")
+        # print(f"PyTorch version: {torch.__version__}")
+        # print(f"CUDA compiled version: {torch.version.cuda}")
+        # print(f"CUDA available: {torch.cuda.is_available()}")
+        # print(f"CUDA device count: {torch.cuda.device_count()}")
+        
+        # 检查PyTorch是否为CPU版本
+        # print(f"PyTorch built with CUDA: {torch.cuda.is_available()}")
         with torch.autograd.profiler.record_function("forward"):
             with torch.cuda.amp.autocast(enabled=(isinstance(optimizer, AMPOptimizer))):
                 loss, sample_size, logging_output = criterion(model, sample)

@@ -29,7 +29,7 @@ dataset:
 
 distributed_training:
   ddp_backend: legacy_ddp
-  distributed_world_size: 8
+  distributed_world_size: 1
 
 criterion:
   _name: model
@@ -52,8 +52,8 @@ lr_scheduler:
   warmup_updates: 5000
 
 model:
-  _name: audio_classification
-  model_path: ???
+  _name: hubert_classification
+  w2v_path: ???
   apply_mask: true
   mask_prob: 0.6
   mask_length: 5 # scratch 1
@@ -64,7 +64,7 @@ model:
   activation_dropout: 0.1
   attention_dropout: 0.2
   feature_grad_mult: 0 # scratch 1
-  label_mixup: true
+  # label_mixup: true
   source_mixup: 0.5
   prediction_mode: lin_softmax # scratch average_sigmoid
 

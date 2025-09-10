@@ -1,7 +1,10 @@
 # @package _group_
 
 common:
+  tpu: false
+  cpu: false
   fp16: true
+  amp: false
   log_format: json
   log_interval: 200
   tensorboard_logdir: tblog
@@ -12,40 +15,44 @@ checkpoint:
   # save_interval: 5
   save_interval_updates: 25000
   #----------------------------
-
+  restore_file: /root/lanyun-tmp/lrdwws/kws/checkpoints/checkpoint_best.pt
   keep_interval_updates: 1
   no_epoch_checkpoints: true
-  best_checkpoint_metric: wer
+  best_checkpoint_metric: loss
+  maximize_best_checkpoint_metric: false
 
 distributed_training:
   ddp_backend: c10d
   find_unused_parameters: true
   distributed_world_size: 1
-  distributed_port: 29671
-  nprocs_per_node: 8
+  device_id: 0
+  distributed_port: 29672
+  nprocs_per_node: 1
+
+
 
 task:
   _name: hubert_pretraining
   
   # tsv 元数据根目录 注意
-  data: /your/data_dir
+  data: /root/lanyun-tmp/lrdwws
   fine_tuning: true
   
   # ltr/unit 元数据根目录 注意
-  label_dir: /your/label_dir
+  label_dir: /root/lanyun-tmp/lrdwws
   normalize: false  # must be consistent with pre-training
 
   # 任务选择
-  labels: ["ltr"] # asr or kws
+  labels: ["wrd"] # asr or kws
   # labels: ["unit"] # sn
 
   single_target: true
 
 dataset:
   # num_workers: 0
-  num_workers: 4 # wsy fix 增加占用显存的地方 
+  num_workers: 8 # wsy fix 增加占用显存的地方 
 
-  max_tokens: 3200000
+  max_tokens: 9600000
   validate_after_updates: ${model.freeze_finetune_updates}
 
   validate_interval: 5
@@ -57,8 +64,8 @@ dataset:
   valid_subset: valid
 
 criterion:
-  _name: ctc
-  zero_infinity: true
+  _name: cross_entropy
+  # zero_infinity: true
 
 optimization:
   #---wsy fix---------
@@ -87,10 +94,10 @@ lr_scheduler:
   final_lr_scale: 0.05
 
 model:
-  _name: hubert_ctc
+  _name: hubert_cross_entropy
   
   # 使用的预训练hubert模型 注意
-  w2v_path: /your/pretrain_hubert_path
+  w2v_path: /root/lanyun-tmp/hubert_base_ls960.pt
 
   apply_mask: true
   mask_selection: static
@@ -126,7 +133,7 @@ hydra:
     config_name: "base_10h" # wsy add
   run:
     # 注意 expdir
-    dir: /your/checkpoints_dir
+    dir:  /root/lanyun-tmp/lrdwws/kws
   sweep:
-    dir: ./checkpoints
+    dir: /root/lanyun-tmp/lrdwws/kws/checkpoint
     subdir: ${hydra.job.config_name}__${hydra.job.override_dirname}

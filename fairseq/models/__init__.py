@@ -57,7 +57,10 @@ def build_model(cfg: FairseqDataclass, task, from_checkpoint=False):
 
     model = None
     model_type = getattr(cfg, "_name", None) or getattr(cfg, "arch", None)
-
+    # print(f"cfg is {cfg}")
+    # print(list(MODEL_DATACLASS_REGISTRY.keys()))
+    print("haha")
+    # print(list(ARCH_MODEL_REGISTRY))
     if not model_type and len(cfg) == 1:
         # this is hit if config object is nested in directory that is named after model type
 
@@ -72,18 +75,19 @@ def build_model(cfg: FairseqDataclass, task, from_checkpoint=False):
                 + " Requested model type: "
                 + model_type
             )
-
+    # print(f"cfg is {cfg}")
+    # print(f"ARCH_MODEL_REGISTRY is {ARCH_MODEL_REGISTRY}")
     if model_type in ARCH_MODEL_REGISTRY:
         # case 1: legacy models
         model = ARCH_MODEL_REGISTRY[model_type]
     elif model_type in MODEL_DATACLASS_REGISTRY:
         # case 2: config-driven models
         model = MODEL_REGISTRY[model_type]
-
+    print(f"model_type is {model_type} and model is {model}")
     if model_type in MODEL_DATACLASS_REGISTRY:
         # set defaults from dataclass. note that arch name and model name can be the same
         dc = MODEL_DATACLASS_REGISTRY[model_type]
-
+        
         if isinstance(cfg, argparse.Namespace):
             cfg = dc.from_namespace(cfg)
         else:
@@ -233,4 +237,5 @@ def import_models(models_dir, namespace):
 
 # automatically import any Python files in the models/ directory
 models_dir = os.path.dirname(__file__)
+print(f"models_dir is {models_dir}")
 import_models(models_dir, "fairseq.models")

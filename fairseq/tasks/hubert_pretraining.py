@@ -31,7 +31,7 @@ class LabelEncoder(object):
             label,
             append_eos=False,
             #----wsy fix-----------
-            add_if_not_exist=False, # 这个就用false
+            add_if_not_exist=True, # 这个就用false
             # add_if_not_exist=True, 
             #----------------------- 
         )
@@ -199,6 +199,8 @@ class HubertPretrainingTask(FairseqTask):
 
     def load_dictionaries(self):
         label_dir = self.cfg.data if self.cfg.label_dir is None else self.cfg.label_dir
+        print(f"label_dir is {label_dir}")
+        print(f"label is {self.cfg.labels}")
         dictionaries = [
             Dictionary.load(f"{label_dir}/dict.{label}.txt")
             for label in self.cfg.labels
@@ -213,8 +215,9 @@ class HubertPretrainingTask(FairseqTask):
     def load_dataset(self, split: str, **kwargs) -> None:
         manifest = f"{self.cfg.data}/{split}.tsv"
         dicts = [self.target_dictionary] if self.cfg.fine_tuning else self.dictionaries
-        pad_list = [dict.pad() for dict in dicts]
-        eos_list = [dict.eos() for dict in dicts]
+        pad_list = [dict.pad() for dict in dicts] if dicts else []
+        #pad_list cannot be null
+        eos_list = [dict.eos() for dict in dicts] if dicts else []
         procs = [LabelEncoder(dict) for dict in dicts]
         paths = [f"{self.get_label_dir()}/{split}.{l}" for l in self.cfg.labels]
 

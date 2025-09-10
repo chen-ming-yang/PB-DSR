@@ -5,14 +5,15 @@
 
 import math
 from dataclasses import dataclass
-
+import torch
 import torch.nn.functional as F
 from fairseq import utils
 from fairseq.logging import metrics
 from fairseq.criterions import FairseqCriterion, register_criterion
 from fairseq.dataclass import FairseqDataclass
 from omegaconf import II
-
+import numpy as np
+from wsy import hparam as hp
 
 @dataclass
 class CrossEntropyCriterionConfig(FairseqDataclass):
@@ -34,6 +35,9 @@ class CrossEntropyCriterion(FairseqCriterion):
         3) logging outputs to display while training
         """
         net_output = model(**sample["net_input"])
+
+        print(f"net_output {net_output.shape}")
+        # print(f"haha {net_output['encoder_out'].shape}")
         loss, _ = self.compute_loss(model, net_output, sample, reduce=reduce)
         sample_size = (
             sample["target"].size(0) if self.sentence_avg else sample["ntokens"]
@@ -47,12 +51,32 @@ class CrossEntropyCriterion(FairseqCriterion):
         return loss, sample_size, logging_output
 
     def compute_loss(self, model, net_output, sample, reduce=True):
+        print(f"net_output is {net_output.shape}")
         lprobs = model.get_normalized_probs(net_output, log_probs=True)
-        lprobs = lprobs.view(-1, lprobs.size(-1))
-        target = model.get_targets(sample, net_output).view(-1)
+        # print(f"aaa lprobs is {lprobs.shape}")
+        # lprobs = lprobs.view(-1, lprobs.size(-1))
+        # lprobs = lprobs.mean(dim=0)
+        # print(f"lprobs is {lprobs.shape}, haha is {lprobs}")
+        predict_index = torch.argmax(lprobs, dim=-1)
+        print(f"predict_index is {predict_index}")
+        target = model.get_targets(sample, net_output).view(-1).long()
+        target = target.to(lprobs.device)
+        print(f"target is {target.shape}")
+        # print(f"model is {model}, target is {target}")
+        print(f"target is aa {target}")
+        if hp.prototype:
+            output_path = "/root/lanyun-tmp/PB-DSR/wsy/prototype_classification_result.txt"
+            with open(output_path, "a") as f:
+                np.savetxt(f, target.cpu().detach().numpy(), fmt="%.6f")
+        with open("/root/lanyun-tmp/PB-DSR/wsy/classification_result.txt", "a") as f:
+            f.write(f"Target is {target}, predict is {predict_index}\n")
+        weight = torch.ones(lprobs.size(-1)).to(lprobs.device)
+        print(f" self.padding_idx is {self.padding_idx}")
+        # weight[10] = 0.04
         loss = F.nll_loss(
             lprobs,
             target,
+            weight=weight,
             ignore_index=self.padding_idx,
             reduction="sum" if reduce else "none",
         )

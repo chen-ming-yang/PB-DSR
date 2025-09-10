@@ -81,6 +81,11 @@ def validate(cfg):
 
     overrides = {"task": {"data": cfg.task.data}}
 
+    if "w2v_path" in cfg.model and cfg.model.w2v_path is not None:
+        if "model" not in overrides:
+            overrides["model"] = {}
+        overrides["model"]["w2v_path"] = cfg.model.w2v_path
+
     # Load ensemble
     logger.info("loading model(s) from {}".format(cfg.common_eval.path))
     models, saved_cfg, task = checkpoint_utils.load_model_ensemble_and_task(
@@ -88,7 +93,9 @@ def validate(cfg):
         arg_overrides=overrides,
         suffix=cfg.checkpoint.checkpoint_suffix,
     )
+    # print(f"models is {models}, saved_cfg is {saved_cfg}, task is {task}")
     model = models[0]
+    print(f"model is {model}")
 
     # Move models to GPU
     for model in models:
@@ -179,7 +186,7 @@ def cli_main():
     except:
         logger.warning("Failed to get config name from hydra args")
         cfg_name = "config"
-
+    print(f"cfg_name is {cfg_name}")
     hydra_init(cfg_name)
     hydra_main()
 

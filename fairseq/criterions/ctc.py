@@ -321,6 +321,7 @@ class CtcCriterion(FairseqCriterion):
         )
         metrics.log_scalar("ntokens", ntokens)
         metrics.log_scalar("nsentences", nsentences)
+        print(f"sample size is {sample_size}, ntoken is {ntokens}")
         if sample_size != ntokens:
             metrics.log_scalar(
                 "nll_loss", loss_sum / ntokens / math.log(2), ntokens, round=3

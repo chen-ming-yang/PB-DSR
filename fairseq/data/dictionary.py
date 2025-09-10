@@ -27,16 +27,17 @@ class Dictionary:
         eos="</s>",
         unk="<unk>",
         extra_special_symbols=None,
-        add_special_symbols=True,
+        add_special_symbols=False,
     ):
         self.bos_word, self.unk_word, self.pad_word, self.eos_word = bos, unk, pad, eos
         self.symbols = []
         self.count = []
         self.indices = {}
         #------wsy fix-------------
-        # if add_special_symbols:
-        if hp.add_special_symbols:
+        if add_special_symbols:
+        # if hp.add_special_symbols:
         #-------------------------
+            print(f"hahaha, add bos_index")
             self.bos_index = self.add_symbol(bos)
             self.pad_index = self.add_symbol(pad)
             self.eos_index = self.add_symbol(eos)
@@ -133,6 +134,7 @@ class Dictionary:
 
     def add_symbol(self, word, n=1, overwrite=False):
         """Adds a word to the dictionary"""
+        # word = word.lower()
         if word in self.indices and not overwrite:
             idx = self.indices[word]
             self.count[idx] = self.count[idx] + n
@@ -211,18 +213,18 @@ class Dictionary:
 
     def pad(self):
         """Helper to get index of pad symbol"""
-        return self.pad_index
+        return 100
 
     def eos(self):
         """Helper to get index of end-of-sentence symbol"""
-        return self.eos_index
+        return 101
 
     def unk(self):
         """Helper to get index of unk symbol"""
         return self.unk_index
 
     @classmethod
-    def load(cls, f, add_special_symbols=True):
+    def load(cls, f, add_special_symbols=False):
         """Loads the dictionary from a text file with the format:
 
         ```
@@ -231,7 +233,7 @@ class Dictionary:
         ...
         ```
         """
-        d = cls(add_special_symbols=add_special_symbols)
+        d = cls(add_special_symbols=False)
         d.add_from_file(f)
         return d
 
@@ -330,9 +332,10 @@ class Dictionary:
                 idx = self.add_symbol(word)
             else:
                 idx = self.index(word)
+                # print(f"idx is {idx}, word is {word}")
                 #---------wsy add--------------------------------------------------------------------------------------------
-                if idx==3: # 注意 还有词典设置
-                    print("oov:",word) # 查看oov的情况
+                # if idx==3: # 注意 还有词典设置
+                #     print("oov:",word) # 查看oov的情况
                     # with open("oov.txt","a") as f:
                     #     f.write(word+"\n")
                     # pass

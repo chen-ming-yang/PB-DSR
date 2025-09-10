@@ -139,10 +139,10 @@ def parse_args_and_arch(
 
     #-------wsy add for s2s-----------------
     # 找到了设置命令行参数的地方：
-    from wsy.code import hparam
-    if hparam.task=="s2st":
-        args.arch="s2ut_transformer_fisher"
-        args.task="speech_to_speech"
+    # from wsy.code import hparam
+    # if hparam.task=="s2st":
+    args.arch="s2ut_transformer_fisher"
+    args.task="speech_to_speech"
     #---------------------------------------
     # Add model-specific args to parser.
     if hasattr(args, "arch"):

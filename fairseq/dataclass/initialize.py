@@ -14,12 +14,13 @@ logger = logging.getLogger(__name__)
 
 
 def hydra_init(cfg_name="config") -> None:
-
+    print(f"cfg_name is {cfg_name}")
     cs = ConfigStore.instance()
     cs.store(name=f"{cfg_name}", node=FairseqConfig)
 
     for k in FairseqConfig.__dataclass_fields__:
         v = FairseqConfig.__dataclass_fields__[k].default
+        print(f"k is {k}, v is {v}")
         try:
             cs.store(name=k, node=v)
         except BaseException:
@@ -35,11 +36,13 @@ def add_defaults(cfg: DictConfig) -> None:
     from fairseq.models import ARCH_MODEL_NAME_REGISTRY, MODEL_DATACLASS_REGISTRY
     from fairseq.dataclass.utils import merge_with_parent
     from typing import Any
-
+    print(f"cfg is {cfg}")
     OmegaConf.set_struct(cfg, False)
 
     for k, v in FairseqConfig.__dataclass_fields__.items():
+        print(f"haha k is {k}, v is {v}")
         field_cfg = cfg.get(k)
+        print(f"field_cfg is {field_cfg}")
         if field_cfg is not None and v.type == Any:
             dc = None
 

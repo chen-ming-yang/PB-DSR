@@ -53,7 +53,10 @@ class AddTargetDataset(BaseWrapperDataset):
             return collated
         indices = set(collated["id"].tolist())
         target = [s["label"] for s in samples if s["id"] in indices]
-
+        values = [t.tolist() for t in target]
+        print(f"814 target is {values}")
+        print(f"values.len is {len(values)}")
+        print(f"self.add_to_input is {self.add_to_input}, self.batch_targets is {self.batch_targets}")
         if self.add_to_input:
             eos = torch.LongTensor([self.eos])
             prev_output_tokens = [torch.cat([eos, t], axis=-1) for t in target]

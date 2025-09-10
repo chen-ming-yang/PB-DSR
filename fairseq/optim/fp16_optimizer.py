@@ -35,7 +35,7 @@ class _FP16OptimizerMixin(object):
                 args, "pipeline_model_parallel", False
             ) and getattr(args, "distributed_no_spawn", False)
             total_param_size = sum(p.data.numel() for p in params)
-            devices = [torch.cuda.current_device()]
+            devices = [0]
             if is_pipeline_parallel:
                 devices = list(set(args.pipeline_devices))
             fp32_params = {}

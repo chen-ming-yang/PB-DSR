@@ -53,6 +53,7 @@ class AudioClassificationTask(AudioPretrainingTask):
         logging.info(f"=== Number of labels = {len(self.target_dictionary)}")
 
     def load_target_dictionary(self):
+        print(f"self.cfg.labels is {self.cfg.labels}")
         if self.cfg.labels:
             target_dictionary = self.cfg.data
             if self.cfg.target_dictionary:  # override dict
@@ -175,6 +176,8 @@ class AudioClassificationTask(AudioPretrainingTask):
         return self.state.target_dictionary
 
     def train_step(self, sample, model, *args, **kwargs):
+        if isinstance(sample["target"], list):
+            sample["target"] = torch.tensor(sample["target"])
         sample["target"] = sample["target"].to(dtype=torch.long)
         loss, sample_size, logging_output = super().train_step(
             sample, model, *args, **kwargs

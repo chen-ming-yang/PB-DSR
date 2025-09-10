@@ -323,6 +323,8 @@ class HubertModel(BaseFairseqModel):
             logger.info("cannot find dictionary. assume will be used for fine-tuning")
         else:
             self.num_classes = [len(d) for d in dictionaries]
+            print(f"self.num_classes is {self.num_classes}")
+            print(f"final_dim is {final_dim}")
             self.label_embs_concat = nn.Parameter(
                 torch.FloatTensor(sum(self.num_classes), final_dim)
             )
@@ -563,6 +565,7 @@ class HubertModel(BaseFairseqModel):
         return logits_list
 
     def get_targets(self, net_output, is_masked=True):
+        print(f"HubertModel get targets ")
         logits_list = self.get_logits(net_output, is_masked)
         targets_list = [x.new_zeros(x.size(0), dtype=torch.long) for x in logits_list]
         return targets_list

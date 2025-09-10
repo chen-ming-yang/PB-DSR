@@ -290,6 +290,7 @@ class HubertDataset(FairseqDataset):
         # target = max(sizes) -> random_crop not used
         # target = max_sample_size -> random_crop used for long
         samples = [s for s in samples if s["source"] is not None]
+        print(f"samples is {samples}")
         if len(samples) == 0:
             return {}
         audios = [s["source"] for s in samples]
@@ -311,18 +312,20 @@ class HubertDataset(FairseqDataset):
         collated_audios, padding_mask, audio_starts = self.collater_audio(
             audios, audio_size
         ) 
-
+        print(f"self.num_labels is {self.num_labels}")
         targets_by_label = [
             [s["label_list"][i] for s in samples] for i in range(self.num_labels)
         ]
+        print(f"targets_by_label is {targets_by_label}")
         #----wsy add wavaugment-----------------------------------
         if hp.addwavaug:
+            print(f"haha {hp.addwavaug}")
             targets_by_label[0].extend(targets_by_label[0])
             # batch里的所有东西都需要进行扩充：
             # ## padding_mask部分由于是根据audios产生的，所以不需要。
             # id 也需要扩充.
         #----------------------------------------------------------
-            
+        print(f"audio_size is {audio_size}")
         targets_list, lengths_list, ntokens_list = self.collater_label(
             targets_by_label, audio_size, audio_starts
         )
@@ -348,6 +351,7 @@ class HubertDataset(FairseqDataset):
         #----------------------------------------------------------
             
         if self.single_target:
+            print(f"lengths_list is {lengths_list}")
             batch["target_lengths"] = lengths_list[0]
             batch["ntokens"] = ntokens_list[0]
             batch["target"] = targets_list[0]
@@ -404,8 +408,10 @@ class HubertDataset(FairseqDataset):
 
     def collater_label(self, targets_by_label, audio_size, audio_starts):
         targets_list, lengths_list, ntokens_list = [], [], []
+        print(f"targets_by_label is {targets_by_label}, audio_size is {audio_size}, audio_starts is {audio_starts}")
         itr = zip(targets_by_label, self.label_rates, self.pad_list)
         for targets, label_rate, pad in itr:
+            print(f"targets is {target}, label_rate is {label_rate}, pad is {pad}")
             if label_rate == -1.0:
                 targets, lengths, ntokens = self.collater_seq_label(targets, pad)
             else:

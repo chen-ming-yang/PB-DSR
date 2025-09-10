@@ -21,8 +21,9 @@ def tokenize_line(line):
     if choose==1: # sn
         return line.split()# 此处根据空格切分之后是单词，单词怎么可能映射到词典呢？可能，修改词典对应即可
     elif choose==2: # word asr 或 kws
-        line=line.lower()# 增加 了.lower() word asr
-        return line.split()
+        # line=line.lower()# 增加 了.lower() word asr
+        print(f'818 line is {line}')
+        return [line]
     elif choose==3: # char asr 或 中文dsr（每个字都在字典里）
         # return line.replace(" ",".")
         return line.upper()

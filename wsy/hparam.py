@@ -30,6 +30,7 @@ if prepare_datastore and (not os.path.exists(o_datastore_dir)):
 # 注意
 # knn_aug=True
 knn_aug=False
+prototype=True # 是否使用prototype
 
 # 是否在词典中添加sos,eos,pad,blank
 add_special_symbols=True # 增加sos,eos,pad,blank

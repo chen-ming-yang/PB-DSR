@@ -586,9 +586,12 @@ class Trainer(object):
                         )
                         layer._prune_fc_layer(remove_index=remove_index)
                     logger.info(self.model)
-
+                if "w2v_encoder.w2v_model.label_embs_concat" in state["model"]:
+                    # w2v_encoder.w2v_model.label_embs_concat is a hack to make sure that the label embeddings are not pruned
+                    # when using AdaPrune, we need to remove this hack
+                    del state["model"]["w2v_encoder.w2v_model.label_embs_concat"]
                 self.model.load_state_dict(
-                    state["model"], strict=True, model_cfg=self.cfg.model
+                    state["model"], strict=False, model_cfg=self.cfg.model
                 )
                 # save memory for later steps
                 del state["model"]

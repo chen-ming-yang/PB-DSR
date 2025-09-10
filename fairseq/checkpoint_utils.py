@@ -124,9 +124,11 @@ def save_checkpoint(cfg: CheckpointConfig, trainer, epoch_itr, val_loss):
     checkpoints = [
         os.path.join(cfg.save_dir, fn) for fn, cond in checkpoint_conds.items() if cond
     ]
+    print("Checkpoints to save:", checkpoints)
     saved_cp = None
     if len(checkpoints) > 0 and trainer.should_save_checkpoint_on_current_rank:
         saved_cp = trainer.save_checkpoint(checkpoints[0], extra_state)
+        print("Saved checkpoint path:", saved_cp)
         for cp in checkpoints[1:]:
             if cfg.write_checkpoints_asynchronously:
                 # TODO[ioPath]: Need to implement a delayed asynchronous
@@ -342,10 +344,11 @@ def load_checkpoint_to_cpu(path, arg_overrides=None, load_on_all_ranks=False):
     if "args" in state and state["args"] is not None and arg_overrides is not None:
         args = state["args"]
         for arg_name, arg_val in arg_overrides.items():
+            # print(f"arg_name is {arg_name}, arg_val is {arg_val}")
             setattr(args, arg_name, arg_val)
 
     if "cfg" in state and state["cfg"] is not None:
-
+        print(f'bb state is {state["cfg"]}')
         # hack to be able to set Namespace in dict config. this should be removed when we update to newer
         # omegaconf version that supports object flags, or when we migrate all existing models
         from omegaconf import __version__ as oc_version
@@ -356,11 +359,12 @@ def load_checkpoint_to_cpu(path, arg_overrides=None, load_on_all_ranks=False):
             _utils.is_primitive_type = lambda _: True
 
             state["cfg"] = OmegaConf.create(state["cfg"])
-
+            print(f'dd state is {state["cfg"]}')
             _utils.is_primitive_type = old_primitive
             OmegaConf.set_struct(state["cfg"], True)
         else:
             state["cfg"] = OmegaConf.create(state["cfg"], flags={"allow_objects": True})
+            print(f'cc state is {state["cfg"]}')
 
         if arg_overrides is not None:
             overwrite_args_by_name(state["cfg"], arg_overrides)
@@ -426,7 +430,7 @@ def load_model_ensemble_and_task(
     state=None,
 ):
     assert state is None or len(filenames) == 1
-
+    print(f"filename is {filenames}")
     from fairseq import tasks
 
     assert not (
@@ -448,19 +452,25 @@ def load_model_ensemble_and_task(
                 raise IOError("Model file not found: {}".format(filename))
             if state is None:
                 state = load_checkpoint_to_cpu(filename, arg_overrides)
+            # print(f"state is {state}")
             if "args" in state and state["args"] is not None:
+                print("asdas")
                 cfg = convert_namespace_to_omegaconf(state["args"])
             elif "cfg" in state and state["cfg"] is not None:
+                print("dfdsdfds")
                 cfg = state["cfg"]
             else:
                 raise RuntimeError(
                     f"Neither args nor cfg exist in state keys = {state.keys()}"
                 )
-
+            print(f"bb task is {cfg.task}")
             if task is None:
                 task = tasks.setup_task(cfg.task, from_checkpoint=True)
 
             if "task_state" in state:
+                print(f'aa state["task_state"] is {len(state["task_state"]["target_dictionary"].symbols[:11])}')
+                # for i, word in enumerate(state["task_state"]["target_dictionary"]):
+                #     print(f"{i}: {word}")
                 task.load_state_dict(state["task_state"])
 
             argspec = inspect.getfullargspec(task.build_model)
@@ -499,7 +509,9 @@ def load_model_ensemble_and_task(
                 # support old external tasks
 
                 if "from_checkpoint" in argspec.args:
+                    print(f"aa cfg.model is {cfg.model}")
                     model = task.build_model(cfg.model, from_checkpoint=True)
+                    
                 else:
                     model = task.build_model(cfg.model)
                 if (
@@ -508,6 +520,11 @@ def load_model_ensemble_and_task(
                     and "num_updates" in state["optimizer_history"][-1]
                 ):
                     model.set_num_updates(state["optimizer_history"][-1]["num_updates"])
+                print('hahaha822', state['model']['w2v_encoder.w2v_model.label_embs_concat'].shape)
+                state['model']['w2v_encoder.w2v_model.label_embs_concat'] = model.w2v_encoder.w2v_model.label_embs_concat
+                torch.save(state, filename)
+                print('hahaha822', model.w2v_encoder.w2v_model.label_embs_concat.shape)
+
                 model.load_state_dict(
                     state["model"], strict=strict, model_cfg=cfg.model
                 )

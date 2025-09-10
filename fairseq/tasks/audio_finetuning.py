@@ -35,7 +35,7 @@ class LabelEncoder(object):
 
     def __call__(self, label):
         return self.dictionary.encode_line(
-            label, append_eos=False, add_if_not_exist=False
+            label, append_eos=False, add_if_not_exist=True
         )
 
 

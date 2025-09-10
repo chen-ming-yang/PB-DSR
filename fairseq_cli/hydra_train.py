@@ -9,7 +9,7 @@ import os
 #-----wsy add-------------------------------------------------
 import sys
 sys.path.append(os.getenv("WORK_DIR")+"/")
-os.environ["CUDA_VISIBLE_DEVICES"] = "3" # 注意 
+os.environ["CUDA_VISIBLE_DEVICES"] = "0" # 注意 
 import warnings
 warnings.filterwarnings('ignore')
 #------------------------------------------------------------

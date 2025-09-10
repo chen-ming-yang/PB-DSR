@@ -12,7 +12,7 @@ import shutil
 import sys
 #----------wsy add----------------------------------------------------------------------------------------------------
 sys.path.append(os.getenv("WORK_DIR")+"/")
-os.environ["CUDA_VISIBLE_DEVICES"] = "2"  # 注意
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # 注意
 #----------------------------------------------------------------------------------------------------------------------
 import re
 from dataclasses import dataclass, field, is_dataclass
@@ -294,15 +294,19 @@ class InferenceProcessor:
         batch_id: int,
     ) -> Tuple[int, int]:
         speaker = None  # Speaker can't be parsed from dataset.
-
+        print(f"sample is {sample}")
         if "target_label" in sample:
             toks = sample["target_label"]
         else:
             toks = sample["target"]
+        print(f"toks is {toks}")
         toks = toks[batch_id, :]
-
+        print(f"hypo is {hypo}")
         # Processes hypothesis.
         hyp_pieces = self.tgt_dict.string(hypo["tokens"].int().cpu())
+        for i in range(len(self.tgt_dict)):
+            print(f"idx: {i}, token: {self.tgt_dict[i]}")
+        print(f"hyp_pieces is {hyp_pieces}")
         if "words" in hypo:
             hyp_words = " ".join(hypo["words"])
         else:
@@ -310,9 +314,11 @@ class InferenceProcessor:
 
         # Processes target.
         target_tokens = utils.strip_pad(toks, self.tgt_dict.pad())
+        print(f"target_tokens is {target_tokens}")
         tgt_pieces = self.tgt_dict.string(target_tokens.int().cpu())
+        print(f"target_tokens is {tgt_pieces}")
         tgt_words = post_process(tgt_pieces, self.cfg.common_eval.post_process)
-
+        print(f"target_tokens is {tgt_words}")
         if self.cfg.decoding.results_path is not None:
             print(f"{hyp_pieces} ({speaker}-{sid})", file=self.hypo_units_file)
             print(f"{hyp_words} ({speaker}-{sid})", file=self.hypo_words_file)
@@ -330,6 +336,7 @@ class InferenceProcessor:
 
     def process_sample(self, sample: Dict[str, Any]) -> None:
         self.gen_timer.start()
+        print(f"inference step is ")
         hypos = self.task.inference_step(
             generator=self.generator,
             models=self.models,
@@ -403,7 +410,7 @@ def main(cfg: InferConfig) -> float:
     """
 
     yaml_str, wer_file = OmegaConf.to_yaml(cfg.decoding), get_wer_file(cfg)
-
+    print(f"yaml_str is {yaml_str}, wer_file is {wer_file}")
     # Validates the provided configuration.
     if cfg.dataset.max_tokens is None and cfg.dataset.batch_size is None:
         cfg.dataset.max_tokens = 4000000 

@@ -15,6 +15,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from omegaconf import II, MISSING, open_dict
+import traceback
+import os
 
 from fairseq import checkpoint_utils, tasks, utils
 from fairseq.dataclass import FairseqDataclass
@@ -147,6 +149,8 @@ class HubertAsrConfig(FairseqDataclass):
 class HubertCtcConfig(HubertAsrConfig):
     pass
 
+class HubertCrossEntropyConfig(HubertAsrConfig):
+    pass
 
 @register_model("hubert_ctc", dataclass=HubertCtcConfig)
 class HubertCtc(BaseFairseqModel):
@@ -187,6 +191,49 @@ class HubertCtc(BaseFairseqModel):
     def forward(self, **kwargs):
         x = self.w2v_encoder(**kwargs)
         return x
+
+@register_model("hubert_cross_entropy", dataclass=HubertCrossEntropyConfig)
+class HubertCrossEntropy(BaseFairseqModel):
+    def __init__(self, cfg: HubertCrossEntropyConfig, w2v_encoder: BaseFairseqModel):
+        super().__init__()
+        self.cfg = cfg
+        self.w2v_encoder = w2v_encoder
+
+    def upgrade_state_dict_named(self, state_dict, name):
+        super().upgrade_state_dict_named(state_dict, name)
+        return state_dict
+
+    @classmethod
+    def build_model(cls, cfg: HubertCtcConfig, task: FairseqTask):
+        """Build a new model instance."""
+        w2v_encoder = HubertEncoder(cfg, task)
+        return cls(cfg, w2v_encoder)
+
+    def get_normalized_probs(self, net_output, log_probs):
+        """Get normalized probabilities (or log probs) from a net's output."""
+
+        logits = net_output["encoder_out"]
+        if log_probs:
+            return utils.log_softmax(logits.float(), dim=-1)
+        else:
+            return utils.softmax(logits.float(), dim=-1)
+
+    def get_logits(self, net_output):
+        logits = net_output["encoder_out"]
+        padding = net_output["encoder_padding_mask"]
+        if padding is not None:
+            logits = logits.masked_fill(padding.T.unsqueeze(-1), 0)
+            lengths = (~padding).sum(dim=1, keepdim=True).float()
+            logits = logits.sum(dim=0) / lengths.unsqueeze(-1)
+        else:
+            logits = logits.mean(dim=0)
+
+        return logits
+
+    def forward(self, **kwargs):
+        x = self.w2v_encoder(**kwargs)
+        return x
+                            
 
 
 @dataclass
@@ -341,7 +388,12 @@ class HubertEncoder(FairseqEncoder):
         }
         #----wsy add---------------------------------------------------------------------------
         # 注意 ssl模型的路径
-        cfg.w2v_path="your_ssl_model_path" 
+        # cmy add
+        cfg.w2v_path="/root/lanyun-tmp/hubert_base_ls960.pt"
+        # print(f"aaa cfg.w2v_path is {cfg.w2v_path}")
+        print("Current call stack:" )
+        print(f"PID: {os.getpid()} - Calling traceback.print_stack()")
+        traceback.print_stack()
         #-------------------------------------------------------------------------------------
         if cfg.w2v_args is None:
             state = checkpoint_utils.load_checkpoint_to_cpu(cfg.w2v_path, arg_overrides)
@@ -360,6 +412,7 @@ class HubertEncoder(FairseqEncoder):
         #     "Please check that --normalize is set or unset for "
         #     "both pre-training and here"
         # )
+        print(f"wav_args is {w2v_args}")
 
         w2v_args.task.data = cfg.data
         pretrain_task = tasks.setup_task(w2v_args.task)
@@ -370,10 +423,13 @@ class HubertEncoder(FairseqEncoder):
             pretrain_task.load_state_dict(task.state_dict())
 
         model = pretrain_task.build_model(w2v_args.model, from_checkpoint=True)
+        print(f"821 w2v_args.model model is {w2v_args.model}")
+        print(f"821 pretrain_task is {pretrain_task}")
+        print(f"cfg.no_pretrained_weights is {cfg.no_pretrained_weights}")
         if state is not None and not cfg.no_pretrained_weights:
             # set strict=False because we omit some modules
             model.load_state_dict(state["model"], strict=False)
-
+        print(f'821 model is {model}')
         model.remove_pretraining_modules()
 
         super().__init__(pretrain_task.source_dictionary)
@@ -389,9 +445,13 @@ class HubertEncoder(FairseqEncoder):
         #--------wsy fix---------------------------------------------------------------------------
         # if task.target_dictionary is not None and not cfg.autoregressive:
         # 报错：omegaconf.errors.ConfigAttributeError: Key 'autoregressive' not in 'HubertCtcConfig'
+        print(f"len(task.target_dictionary) is {task.target_dictionary}")
         if task.target_dictionary is not None:
         #-------------------------------------------------------------------------------------------
             self.proj = Linear(d, len(task.target_dictionary))
+            for i in range(len(task.target_dictionary)):
+                token = task.target_dictionary[i]
+                print(f"idx: {i}, token: {token}")
         elif getattr(cfg, "decoder_embed_dim", d) != d:
             self.proj = Linear(d, cfg.decoder_embed_dim)
         else:
@@ -414,19 +474,39 @@ class HubertEncoder(FairseqEncoder):
 
         with torch.no_grad() if not ft else contextlib.ExitStack():
             x, padding_mask = self.w2v_model.extract_features(**w2v_args)
-
+            # print(f"self.w2v_model is {vars(self.w2v_model)}")
             if tbc:
+                print(f"tbc ")
                 # B x T x C -> T x B x C
                 x = x.transpose(0, 1)
 
         x = self.final_dropout(x)
 
         #------wsy add----------------------------
+        # print(f"hp is {vars(hp)}")
         if hp.knn_aug  or hp.prepare_datastore or hp.use_cl_loss:
             tmp_x=x # [147,1,768]
         #----------------------------------------
+        if hp.prototype:
+            first_timestamp_feature = x[0, :, :]
+            print(f"first_timestamp_feature is {first_timestamp_feature.shape}")
+            feature_numpy = first_timestamp_feature.cpu().detach().numpy()
+            output_path = "/root/lanyun-tmp/PB-DSR/wsy/prototype_classification_result.txt"
+            traceback.print_stack()
+            with open(output_path, "ab") as f:
+                # f.write(b'--- \n')  # Add a newline to separate different entries
+                np.savetxt(f, feature_numpy, fmt="%.6f")
         if self.proj:
+            # output_path = "/root/lanyun-tmp/PB-DSR/wsy/prototype_classification_result.txt"
+            # with open(output_path, "a") as f:
+            #     f.write(f"x.shape before is {x.shape}")
+            print(f"x.shape before is {x.shape}")
+                # print(f"x[1] is {x[1, :, :]}")
             x = self.proj(x)
+            print(f"x.shape after is {x.shape}")
+            # get the first time data
+            print(f"x[0] is {x[0, :, :]}")
+            # print(f"x[1] is {x[1, 0, :]}")
 
         #------wsy fix----------------------------------------
         # return {

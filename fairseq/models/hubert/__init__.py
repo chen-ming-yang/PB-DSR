@@ -4,4 +4,5 @@
 # LICENSE file in the root directory of this source tree.
 
 from .hubert import *  # noqa
-from .hubert_asr import *  # noqa
+from .hubert_asr import *
+from . import hubert_classification
